@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GAME SCOUT — Phân Tích &amp; Giới Thiệu Game</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#12141c;
+    --panel:#1b1e29;
+    --panel-raised:#20232f;
+    --line:#2c3040;
+    --gold:#e8b84b;
+    --gold-dim:#8a6f2d;
+    --teal:#4fd1c5;
+    --text:#edeae0;
+    --muted:#8b8d98;
+    --danger:#e06b6b;
+    --radius:2px;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0;
+    background:var(--ink);
+    background-image:
+      linear-gradient(var(--line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--line) 1px, transparent 1px);
+    background-size:48px 48px;
+    background-attachment:fixed;
+    color:var(--text);
+    font-family:'Inter',sans-serif;
+    min-height:100vh;
+  }
+  a{color:var(--teal);}
+  ::selection{background:var(--gold);color:#1a1a1a;}
+  :focus-visible{outline:2px solid var(--teal);outline-offset:2px;}
+
+  .wrap{max-width:920px;margin:0 auto;padding:0 20px 80px;}
+
+  header.top{
+    padding:36px 20px 20px;
+    text-align:center;
+  }
+  .brand{
+    display:inline-flex;align-items:center;gap:10px;
+    font-family:'Space Grotesk',sans-serif;
+    font-weight:700;font-size:26px;letter-spacing:.5px;
+  }
+  .brand .dot{width:10px;height:10px;background:var(--gold);border-radius:50%;box-shadow:0 0 10px var(--gold);}
+  .tagline{color:var(--muted);font-size:14px;margin-top:6px;letter-spacing:.4px;}
+
+  .console{
+    margin:28px auto 8px;
+    max-width:720px;
+    position:relative;
+    border:1px solid var(--line);
+    background:var(--panel);
+    padding:22px;
+  }
+  .console::before,.console::after,
+  .console .corner-tl,.console .corner-br{
+    content:"";position:absolute;width:16px;height:16px;
+    border-color:var(--gold);border-style:solid;
+  }
+  .console::before{top:-1px;left:-1px;border-width:2px 0 0 2px;}
+  .console::after{bottom:-1px;right:-1px;border-width:0 2px 2px 0;}
+  .console-label{
+    font-family:'JetBrains Mono',monospace;
+    font-size:11px;color:var(--gold);
+    letter-spacing:1.5px;text-transform:uppercase;
+    margin-bottom:12px;
+  }
+  .search-row{display:flex;gap:10px;flex-wrap:wrap;}
+  .search-row input[type=text]{
+    flex:1 1 260px;
+    background:var(--ink);
+    border:1px solid var(--line);
+    color:var(--text);
+    padding:14px 14px;
+    font-family:'Inter',sans-serif;
+    font-size:15px;
+  }
+  .search-row input[type=text]::placeholder{color:var(--muted);}
+  .search-row button{
+    background:var(--gold);
+    color:#1a1608;
+    border:none;
+    font-family:'Space Grotesk',sans-serif;
+    font-weight:700;
+    letter-spacing:.5px;
+    padding:14px 22px;
+    cursor:pointer;
+    text-transform:uppercase;
+    font-size:13px;
+    transition:filter .15s ease;
+  }
+  .search-row button:hover{filter:brightness(1.1);}
+  .search-row button:disabled{opacity:.5;cursor:progress;}
+  .hint{color:var(--muted);font-size:12.5px;margin-top:10px;line-height:1.6;}
+  .hint code{background:var(--ink);padding:1px 5px;border-radius:2px;color:var(--teal);font-family:'JetBrains Mono',monospace;}
+
+  #status{
+    max-width:720px;margin:14px auto 0;
+    font-family:'JetBrains Mono',monospace;
+    font-size:12.5px;color:var(--muted);
+    min-height:18px;
+  }
+  #status.err{color:var(--danger);}
+
+  /* ---- Result stat-sheet ---- */
+  .sheet{
+    margin-top:34px;
+    border:1px solid var(--line);
+    background:var(--panel);
+    position:relative;
+    display:none;
+  }
+  .sheet.show{display:block;animation:fadeIn .35s ease;}
+  @media (prefers-reduced-motion: reduce){ .sheet.show{animation:none;} }
+  @keyframes fadeIn{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:translateY(0);}}
+
+  .sheet-hero{
+    display:flex;gap:0;flex-wrap:wrap;
+    border-bottom:1px solid var(--line);
+  }
+  .sheet-hero img{
+    width:280px;max-width:100%;height:auto;display:block;
+    border-right:1px solid var(--line);
+    object-fit:cover;
+  }
+  .sheet-hero-info{flex:1 1 260px;padding:22px;min-width:240px;}
+  .sheet-hero-info h2{
+    font-family:'Space Grotesk',sans-serif;
+    font-size:26px;margin:0 0 6px;line-height:1.15;
+  }
+  .sheet-hero-info .devpub{color:var(--muted);font-size:13px;margin-bottom:14px;}
+  .badge-row{display:flex;gap:8px;flex-wrap:wrap;}
+  .badge{
+    font-family:'JetBrains Mono',monospace;
+    font-size:11px;letter-spacing:.5px;
+    border:1px solid var(--line);
+    padding:4px 9px;color:var(--teal);
+    text-transform:uppercase;
+  }
+  .badge.gold{color:var(--gold);border-color:var(--gold-dim);}
+
+  .panel-grid{
+    display:grid;grid-template-columns:1fr 1fr;
+  }
+  @media (max-width:640px){.panel-grid{grid-template-columns:1fr;}}
+
+  .panel{
+    padding:20px 22px;
+    border-bottom:1px solid var(--line);
+    border-right:1px solid var(--line);
+  }
+  .panel:nth-child(2n){border-right:none;}
+  @media (max-width:640px){.panel{border-right:none !important;}}
+  .panel.full{grid-column:1/-1;border-right:none;}
+
+  .panel h3{
+    font-family:'JetBrains Mono',monospace;
+    font-size:11px;letter-spacing:1.5px;text-transform:uppercase;
+    color:var(--gold);margin:0 0 12px;
+    display:flex;align-items:center;gap:8px;
+  }
+  .panel h3::before{content:"▸";color:var(--teal);}
+  .panel p{margin:0 0 8px;font-size:14.5px;line-height:1.6;color:var(--text);}
+  .kv{display:flex;justify-content:space-between;gap:12px;font-size:13.5px;padding:5px 0;border-bottom:1px dashed var(--line);}
+  .kv:last-child{border-bottom:none;}
+  .kv span:first-child{color:var(--muted);}
+  .kv span:last-child{text-align:right;font-family:'JetBrains Mono',monospace;font-size:12.5px;}
+
+  .gauge-wrap{display:flex;align-items:center;gap:16px;}
+  .gauge{
+    --pct:0;
+    width:74px;height:74px;border-radius:50%;
+    background:conic-gradient(var(--gold) calc(var(--pct)*1%), var(--line) 0);
+    display:flex;align-items:center;justify-content:center;
+    flex-shrink:0;
+  }
+  .gauge span{
+    width:58px;height:58px;border-radius:50%;background:var(--panel);
+    display:flex;align-items:center;justify-content:center;
+    font-family:'JetBrains Mono',monospace;font-weight:700;font-size:15px;color:var(--gold);
+  }
+
+  .specs-block{margin-bottom:14px;}
+  .specs-block h4{
+    font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;
+    margin:0 0 6px;font-weight:600;
+  }
+  .specs-block ul{margin:0;padding-left:18px;font-size:13.5px;line-height:1.7;}
+
+  .tag-cloud{display:flex;flex-wrap:wrap;gap:7px;}
+  .tag-cloud span{
+    font-size:12px;padding:4px 10px;border:1px solid var(--line);color:var(--muted);
+  }
+
+  .source-line{
+    padding:14px 22px;
+    font-family:'JetBrains Mono',monospace;
+    font-size:11.5px;color:var(--muted);
+    border-top:1px solid var(--line);
+    display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;
+  }
+
+  .demo-note{
+    max-width:720px;margin:16px auto 0;
+    font-size:12px;color:var(--muted);
+    border-left:2px solid var(--gold-dim);
+    padding:8px 14px;line-height:1.6;
+  }
+
+  footer{
+    text-align:center;margin-top:70px;
+    color:var(--muted);font-size:12.5px;
+    font-family:'JetBrains Mono',monospace;
+    letter-spacing:.3px;
+  }
+  footer .credit{color:var(--gold);}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="brand"><span class="dot"></span>GAME SCOUT</div>
+  <div class="tagline">NHÀ PHÂN TÍCH GAME — DỮ LIỆU TRỰC TIẾP TỪ STEAM &amp; EPIC GAMES</div>
+</header>
+
+<div class="wrap">
+
+  <div class="console">
+    <div class="corner-tl"></div><div class="corner-br"></div>
+    <div class="console-label">// nhập tên game hoặc dán link cửa hàng</div>
+    <div class="search-row">
+      <input type="text" id="query" placeholder="VD: Hollow Knight Silksong  —  hoặc  https://store.steampowered.com/app/...">
+      <button id="searchBtn">Phân tích</button>
+    </div>
+    <div class="hint">
+      Hỗ trợ: tên game (tìm trên Steam) hoặc link trực tiếp dạng <code>store.steampowered.com/app/ID</code>.
+      Link Epic Games Store hiện chưa có API công khai chính thức nên trang sẽ hiển thị link để bạn đối chiếu thủ công.
+    </div>
+  </div>
+
+  <div id="status"></div>
+
+  <section id="sheet" class="sheet">
+    <div class="sheet-hero">
+      <img id="s-image" src="" alt="">
+      <div class="sheet-hero-info">
+        <h2 id="s-name">—</h2>
+        <div class="devpub" id="s-devpub">—</div>
+        <div class="badge-row" id="s-badges"></div>
+      </div>
+    </div>
+
+    <div class="panel-grid">
+      <div class="panel">
+        <h3>Tổng quan</h3>
+        <div class="kv"><span>Thể loại</span><span id="s-genre">—</span></div>
+        <div class="kv"><span>Giá bán</span><span id="s-price">—</span></div>
+        <div class="kv"><span>Phát hành</span><span id="s-release">—</span></div>
+        <div class="kv"><span>Tình trạng</span><span id="s-status">—</span></div>
+      </div>
+
+      <div class="panel">
+        <h3>Đánh giá cộng đồng</h3>
+        <div class="gauge-wrap">
+          <div class="gauge" id="s-gauge"><span id="s-gauge-pct">—</span></div>
+          <div>
+            <p id="s-review-desc" style="margin:0;font-size:13.5px;">Chưa có dữ liệu</p>
+            <p id="s-review-count" style="margin:2px 0 0;font-size:12px;color:var(--muted);"></p>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel full">
+        <h3>Cốt truyện / Bối cảnh</h3>
+        <p id="s-story">—</p>
+      </div>
+
+      <div class="panel">
+        <h3>Người chơi &amp; hình thức</h3>
+        <div class="tag-cloud" id="s-players"></div>
+      </div>
+
+      <div class="panel">
+        <h3>Ngôn ngữ hỗ trợ</h3>
+        <p id="s-lang" style="font-size:13px;line-height:1.7;">—</p>
+      </div>
+
+      <div class="panel full">
+        <h3>Cấu hình đề nghị (PC)</h3>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+          <div class="specs-block">
+            <h4>Tối thiểu</h4>
+            <ul id="s-min-specs"><li>—</li></ul>
+          </div>
+          <div class="specs-block">
+            <h4>Đề nghị</h4>
+            <ul id="s-rec-specs"><li>—</li></ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel full">
+        <h3>Tags nổi bật</h3>
+        <div class="tag-cloud" id="s-tags"></div>
+      </div>
+    </div>
+
+    <div class="source-line">
+      <span id="s-source">Nguồn dữ liệu: —</span>
+      <span id="s-time">Cập nhật: —</span>
+    </div>
+  </section>
+
+  <div class="demo-note" id="demoNote" style="display:none;">
+    ⚠ Không thể truy cập trực tiếp API của Steam từ trình duyệt trên GitHub Pages tĩnh (giới hạn CORS).
+    Trang đang dùng một proxy công khai chỉ mang tính minh hoạ — để chạy ổn định lâu dài, hãy triển khai một
+    serverless proxy của riêng bạn (Cloudflare Worker / Vercel Function) gọi tới
+    <code>store.steampowered.com/api/appdetails</code> rồi trả JSON về cho trang này.
+  </div>
+
+</div>
+
+<footer>
+  GAME SCOUT — công cụ phân tích &amp; giới thiệu game theo thời gian thực<br>
+  Nguồn: <span class="credit">Trung Hậu</span>
+</footer>
+
+<script>
+(function(){
+  const PROXY = "https://api.allorigins.win/raw?url=";
+  const $ = (id) => document.getElementById(id);
+
+  const input = $("query");
+  const btn = $("searchBtn");
+  const statusEl = $("status");
+  const sheet = $("sheet");
+  const demoNote = $("demoNote");
+
+  function setStatus(msg, isErr){
+    statusEl.textContent = msg || "";
+    statusEl.className = isErr ? "err" : "";
+  }
+
+  function extractAppId(text){
+    const m = text.match(/store\.steampowered\.com\/app\/(\d+)/i);
+    return m ? m[1] : null;
+  }
+
+  function isEpicLink(text){
+    return /epicgames\.com/i.test(text);
+  }
+
+  async function fetchJson(url){
+    const res = await fetch(PROXY + encodeURIComponent(url));
+    if(!res.ok) throw new Error("network");
+    return res.json();
+  }
+
+  async function findAppId(term){
+    const url = `https://store.steampowered.com/api/storesearch/?term=${encodeURIComponent(term)}&cc=vn&l=vietnamese`;
+    const data = await fetchJson(url);
+    if(data && data.items && data.items.length){
+      return data.items[0].id;
+    }
+    return null;
+  }
+
+  function stripHtml(html){
+    const d = document.createElement("div");
+    d.innerHTML = html || "";
+    return d.textContent.trim();
+  }
+
+  function renderBadge(text, gold){
+    const b = document.createElement("span");
+    b.className = "badge" + (gold ? " gold" : "");
+    b.textContent = text;
+    return b;
+  }
+
+  function renderTag(text){
+    const s = document.createElement("span");
+    s.textContent = text;
+    return s;
+  }
+
+  async function renderFromAppId(appid){
+    setStatus("Đang lấy dữ liệu chi tiết...");
+    const detailUrl = `https://store.steampowered.com/api/appdetails?appids=${appid}&cc=vn&l=vietnamese`;
+    const reviewUrl = `https://store.steampowered.com/appreviews/${appid}?json=1&language=all&purchase_type=all`;
+
+    const detailData = await fetchJson(detailUrl);
+    const app = detailData && detailData[appid] && detailData[appid].data;
+    if(!app){
+      setStatus("Không tìm thấy dữ liệu cho game này trên Steam.", true);
+      return;
+    }
+
+    let reviewData = null;
+    try{ reviewData = await fetchJson(reviewUrl); }catch(e){ /* optional */ }
+
+    // Hero
+    $("s-image").src = app.header_image || "";
+    $("s-image").alt = app.name || "";
+    $("s-name").textContent = app.name || "—";
+    const dev = (app.developers||[]).join(", ") || "—";
+    const pub = (app.publishers||[]).join(", ") || "—";
+    $("s-devpub").textContent = `Phát triển: ${dev}  |  Phát hành: ${pub}`;
+
+    const badgeRow = $("s-badges");
+    badgeRow.innerHTML = "";
+    badgeRow.appendChild(renderBadge("STEAM", true));
+    if(app.is_free) badgeRow.appendChild(renderBadge("MIỄN PHÍ"));
+    if(app.release_date && app.release_date.coming_soon) badgeRow.appendChild(renderBadge("SẮP RA MẮT"));
+
+    // Overview
+    $("s-genre").textContent = (app.genres||[]).map(g=>g.description).join(", ") || "—";
+    $("s-price").textContent = app.is_free ? "Miễn phí" :
+      (app.price_overview ? `${app.price_overview.final_formatted}` +
+        (app.price_overview.discount_percent ? ` (-${app.price_overview.discount_percent}% từ ${app.price_overview.initial_formatted})` : "")
+        : "Không công bố");
+    $("s-release").textContent = app.release_date ? app.release_date.date : "—";
+    $("s-status").textContent = (app.release_date && app.release_date.coming_soon) ? "Sắp phát hành" : "Đã phát hành";
+
+    // Reviews
+    if(reviewData && reviewData.query_summary){
+      const q = reviewData.query_summary;
+      const pct = q.total_reviews ? Math.round((q.total_positive / q.total_reviews) * 100) : 0;
+      $("s-gauge").style.setProperty("--pct", pct);
+      $("s-gauge-pct").textContent = pct + "%";
+      $("s-review-desc").textContent = q.review_score_desc || "—";
+      $("s-review-count").textContent = `${q.total_reviews.toLocaleString("vi-VN")} lượt đánh giá`;
+    } else {
+      $("s-gauge-pct").textContent = "N/A";
+      $("s-review-desc").textContent = "Không có dữ liệu đánh giá";
+      $("s-review-count").textContent = "";
+    }
+
+    // Story
+    $("s-story").textContent = stripHtml(app.short_description) || "Không có mô tả.";
+
+    // Players & format
+    const playersEl = $("s-players");
+    playersEl.innerHTML = "";
+    const cats = (app.categories||[]).map(c=>c.description);
+    const playerRelated = cats.filter(c => /player|co-op|pvp|multi|single/i.test(c));
+    (playerRelated.length ? playerRelated : ["Không công bố"]).forEach(c => playersEl.appendChild(renderTag(c)));
+
+    // Languages
+    $("s-lang").textContent = stripHtml(app.supported_languages) || "Không công bố";
+
+    // Specs
+    function buildSpecs(listEl, htmlBlock){
+      listEl.innerHTML = "";
+      const text = stripHtml(htmlBlock);
+      if(!text){ listEl.innerHTML = "<li>Không công bố</li>"; return; }
+      const parts = text.split(/(?=OS:|Processor:|Memory:|Graphics:|Storage:|DirectX:|CPU:|RAM:|GPU:|Ổ cứng:|Bộ nhớ:)/i)
+                         .map(s=>s.trim()).filter(Boolean);
+      (parts.length ? parts : [text]).forEach(p=>{
+        const li = document.createElement("li");
+        li.textContent = p;
+        listEl.appendChild(li);
+      });
+    }
+    const pc = app.pc_requirements || {};
+    buildSpecs($("s-min-specs"), pc.minimum);
+    buildSpecs($("s-rec-specs"), pc.recommended);
+
+    // Tags (Steam appdetails doesn't include user tags directly; use categories+genres as fallback)
+    const tagsEl = $("s-tags");
+    tagsEl.innerHTML = "";
+    const tagPool = [...(app.genres||[]).map(g=>g.description), ...cats];
+    [...new Set(tagPool)].slice(0,10).forEach(t => tagsEl.appendChild(renderTag(t)));
+
+    $("s-source").textContent = `Nguồn dữ liệu: Steam Store (appid ${appid})`;
+    $("s-time").textContent = `Cập nhật: ${new Date().toLocaleString("vi-VN")}`;
+
+    sheet.classList.add("show");
+    demoNote.style.display = "block";
+    setStatus("");
+  }
+
+  async function handleSearch(){
+    const raw = input.value.trim();
+    if(!raw){ setStatus("Vui lòng nhập tên game hoặc link.", true); return; }
+
+    if(isEpicLink(raw)){
+      setStatus("Đây là link Epic Games Store — hiện chưa có API công khai chính thức để lấy dữ liệu tự động. Vui lòng mở link để xem trực tiếp, hoặc thử tìm game này trên Steam.", true);
+      sheet.classList.remove("show");
+      return;
+    }
+
+    btn.disabled = true;
+    setStatus("Đang tìm kiếm...");
+    try{
+      let appid = extractAppId(raw);
+      if(!appid){
+        appid = await findAppId(raw);
+      }
+      if(!appid){
+        setStatus("Không tìm thấy game phù hợp trên Steam. Thử lại với tên chính xác hơn hoặc dán link trực tiếp.", true);
+        sheet.classList.remove("show");
+      } else {
+        await renderFromAppId(appid);
+      }
+    }catch(err){
+      console.error(err);
+      setStatus("Không thể kết nối tới nguồn dữ liệu lúc này (giới hạn CORS/proxy demo). Vui lòng thử lại sau.", true);
+    }finally{
+      btn.disabled = false;
+    }
+  }
+
+  btn.addEventListener("click", handleSearch);
+  input.addEventListener("keydown", (e) => { if(e.key === "Enter") handleSearch(); });
+})();
+</script>
+
+</body>
+</html>
